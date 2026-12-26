@@ -294,6 +294,26 @@ class WixPostTests(unittest.TestCase):
         with self.assertRaises(wix.PostError):
             wix.load_config(self.config_path)
 
+    def test_scripture_from_shared_config_with_cli_override(self):
+        self.args.scripture = None
+        self.config_path.write_text(
+            'title: 配置标题\nspeaker: 配置講員\nscripture: 羅馬書 3:21–26\n',
+            encoding='utf-8',
+        )
+        self.args.dry_run = True
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            wix.run(self.args)
+        content = json.loads(out.getvalue())['draftPost']['richContent']
+        self.assertIn('羅馬書 3:21–26', json.dumps(content, ensure_ascii=False))
+        self.args.scripture = '约翰福音 3:16'
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            wix.run(self.args)
+        content = json.dumps(
+            json.loads(out.getvalue())['draftPost']['richContent'], ensure_ascii=False,
+        )
+        self.assertIn('约翰福音 3:16', content)
+        self.assertNotIn('羅馬書 3:21–26', content)
+
     def test_yaml_config_with_comments_and_blank_values(self):
         path = Path(self.temp.name) / 'config.yaml'
         path.write_text(

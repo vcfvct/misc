@@ -3,7 +3,8 @@
 2. Cut the sermon section with an A/V tool. On the church laptop, save the trimmed
    MP4 in `C:\Users\Worship\Videos` and make sure it is the newest MP4 there.
 3. Configure YouTube OAuth and Wix access using the guides below, set the sermon
-   `title` and `speaker` in `.sermon.local.yaml`, and run `uv sync --locked`.
+   `title`, `speaker`, and optional `scripture` in `.sermon.local.yaml`, and run
+   `uv sync --locked`.
 4. Run `./copy_and_start.sh` in WSL. It copies the newest `.mp4`/`.MP4` from
    `/mnt/c/Users/Worship/Videos` into the sermon folder as `raw.mp4`, then calls
    `start.sh`. A failed copy stops the pipeline. `start.sh` runs these steps in

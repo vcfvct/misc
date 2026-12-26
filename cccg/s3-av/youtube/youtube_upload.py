@@ -94,6 +94,7 @@ def authenticate(args):
 def build_video(args, config):
     title = args.title if args.title is not None else config.get('title', '')
     speaker = args.speaker if args.speaker is not None else config.get('speaker', '')
+    scripture = args.scripture if args.scripture is not None else config.get('scripture', '')
     if not args.date or not title.strip() or not speaker.strip():
         raise SermonError('Upload/preview requires --date, title, and speaker (CLI or shared YAML).')
     if not args.file or not args.file.is_file() or args.file.stat().st_size == 0:
@@ -105,8 +106,8 @@ def build_video(args, config):
         raise SermonError('YouTube title including date/speaker must be at most 100 characters, '
                           'without angle brackets or newlines.')
     lines = [args.date.isoformat(), title.strip(), '講員：' + speaker.strip()]
-    if args.scripture:
-        lines.extend(['', args.scripture.strip()])
+    if scripture:
+        lines.extend(['', scripture.strip()])
     if args.description_file:
         lines.extend(['', args.description_file.read_text(encoding='utf-8-sig').strip()])
     description = '\n'.join(lines)

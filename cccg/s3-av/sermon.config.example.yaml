@@ -3,6 +3,8 @@ siteId: d3e23eb0-5924-40a9-b990-daa4f82cd0ee
 speaker: '許健文長老'
 # Plain sermon title, without a date suffix. --title overrides this value.
 title: '本周证道标题'
+# Optional Scripture reference included in YouTube and Wix descriptions.
+scripture: ''
 # Default existing Wix Blog author if no member matches the speaker.
 authorId: ''
 # Leave blank to select the category labelled 主日信息 automatically.

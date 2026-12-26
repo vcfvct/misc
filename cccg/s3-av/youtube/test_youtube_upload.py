@@ -54,6 +54,16 @@ class YouTubeUploadTests(unittest.TestCase):
         self.assertEqual(video['status']['privacyStatus'], 'unlisted')
         self.assertTrue(video['status']['selfDeclaredMadeForKids'])
 
+    def test_scripture_from_shared_config(self):
+        self.config.write_text(
+            'title: 因信称义\nspeaker: 許健文長老\nscripture: 羅馬書 3:21–26\n',
+            encoding='utf-8',
+        )
+        video = self.payload()
+        self.assertIn('\n\n羅馬書 3:21–26', video['snippet']['description'])
+        self.args.scripture = '约翰福音 3:16'
+        self.assertIn('\n\n约翰福音 3:16', self.payload()['snippet']['description'])
+
     @patch.object(yt, 'build')
     @patch.object(yt, 'authenticate')
     def test_dry_run_never_authorizes_or_writes(self, authenticate, build):

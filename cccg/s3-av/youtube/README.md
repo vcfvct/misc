@@ -66,8 +66,8 @@ Ensure the YouTube channel is verified for uploads longer than 15 minutes.
 
 ## Preview offline
 
-The root `.sermon.local.yaml` supplies the same `title` and `speaker` used by Wix.
-CLI values override YAML. No YouTube-specific YAML fields are required, and Wix
+The root `.sermon.local.yaml` supplies the same `title`, `speaker`, and optional
+`scripture` used by Wix. CLI values override YAML. No other YouTube-specific YAML fields are required, and Wix
 credentials are never included in the YouTube payload. Both tools share config
 and date validation in `sermon_common.py`.
 

@@ -44,7 +44,7 @@ def load_config(path):
     config = {key: '' if value is None else value for key, value in config.items()}
     if any(not isinstance(value, str) for value in config.values()):
         raise SermonError('Config values must be strings or blank. Quote numeric and boolean values.')
-    allowed = {'siteId', 'wixApiKey', 'authorId', 'categoryId', 'speaker', 'title'}
+    allowed = {'siteId', 'wixApiKey', 'authorId', 'categoryId', 'speaker', 'title', 'scripture'}
     if set(config) - allowed:
         raise SermonError('Unknown config fields: ' + ', '.join(sorted(set(config) - allowed)))
     return config
