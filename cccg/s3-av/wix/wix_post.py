@@ -328,7 +328,7 @@ def parser():
     result.add_argument('--date', type=sermon_date, help='Sermon date, YYYYMMDD')
     result.add_argument('--title', help='Sermon title; overrides YAML title')
     result.add_argument('--speaker', help='Speaker name for display and author lookup; overrides YAML speaker')
-    result.add_argument('--scripture', help='Scripture reference, e.g. 羅馬書 3:21–26')
+    result.add_argument('--scripture', help='Scripture reference; overrides YAML scripture')
     result.add_argument('--youtube', help='YouTube URL (timestamps are preserved)')
     result.add_argument('--passage-file', type=Path, help='UTF-8 passage text, one paragraph per line')
     result.add_argument('--author-id', help='Explicit Wix Blog author member ID; skips speaker lookup')
@@ -374,6 +374,7 @@ def run(args):
         return
     args.title = args.title if args.title is not None else config.get('title')
     args.speaker = args.speaker if args.speaker is not None else config.get('speaker')
+    args.scripture = args.scripture if args.scripture is not None else config.get('scripture')
     missing = [name for name in ('date', 'title', 'speaker', 'youtube') if not getattr(args, name)]
     if missing:
         raise PostError('Missing required arguments: ' + ', '.join('--' + name for name in missing))

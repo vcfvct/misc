@@ -4,7 +4,9 @@ Run the examples below from the project root (`s3-av/`). This standalone uploade
 uses the existing root `pyproject.toml`, `uv.lock`, and `.venv/`; no separate venv
 or pip installation is needed. The wrapper finds the project regardless of the
 working directory. Relative file/config overrides are relative to your shell's
-working directory. The S3/compression scripts and Wix workflow are unchanged.
+working directory. The root `start.sh` now runs compression and S3 uploads, uploads
+its original `raw.mp4` through this tool, and passes the URL to the Wix draft tool.
+The standalone examples below can also upload a compressed MP4.
 
 ## Credentials and first authorization
 
@@ -64,8 +66,8 @@ Ensure the YouTube channel is verified for uploads longer than 15 minutes.
 
 ## Preview offline
 
-The root `.sermon.local.yaml` supplies the same `title` and `speaker` used by Wix.
-CLI values override YAML. No YouTube-specific YAML fields are required, and Wix
+The root `.sermon.local.yaml` supplies the same `title`, `speaker`, and optional
+`scripture` used by Wix. CLI values override YAML. No other YouTube-specific YAML fields are required, and Wix
 credentials are never included in the YouTube payload. Both tools share config
 and date validation in `sermon_common.py`.
 
@@ -117,7 +119,9 @@ Defaults:
   not whether the content is family-friendly.
 - Subscriber notifications disabled (`notifySubscribers=false`).
 - Resumable transfer in 8 MiB chunks, with progress on stderr and no automatic
-  failed-request retries. Sessions are not persisted for cross-process resume.
+  failed-request retries. YouTube's `308 Resume Incomplete` response is normal
+  chunk progress (it may omit a `Location` header), not a redirect error.
+  Sessions are not persisted for cross-process resume.
 
 Success prints JSON containing the video ID, watch URL, and returned privacy.
 It means the transfer succeeded, not necessarily that processing has completed.
@@ -126,7 +130,8 @@ YouTube/account/project policies may prevent the requested visibility; check
 Studio rather than assuming `--privacy public` guarantees a public video.
 
 Pass the resulting watch URL into the existing Wix script's `--youtube` option.
-Private videos will not play for ordinary site visitors; make the video unlisted
+The root `start.sh` passes this URL to Wix automatically; standalone uploads still
+require passing it yourself. Private videos will not play for ordinary site visitors; make the video unlisted
 or public when ready **before publishing the Wix post**. The tool does not
 publish to Wix, add playlists/thumbnails, schedule publication, or change an
 existing YouTube video's visibility.
