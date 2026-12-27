@@ -10,7 +10,10 @@ import unittest
 from unittest.mock import Mock, patch
 
 from google.auth.exceptions import RefreshError
+from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
+from googleapiclient.http import MediaFileUpload
+import httplib2
 
 import youtube_upload as yt
 
@@ -184,6 +187,54 @@ class YouTubeUploadTests(unittest.TestCase):
         self.assertEqual(request.next_chunk.call_count, 2)
         for call in request.next_chunk.call_args_list:
             self.assertEqual(call.kwargs, {'num_retries': 0})
+
+    def test_upload_continues_after_308_without_location(self):
+        credentials = Mock()
+        credentials.universe_domain = 'googleapis.com'
+        transport = yt.upload_http(credentials)
+        service = build('youtube', 'v3', cache_discovery=False, static_discovery=True, http=transport)
+        self.addCleanup(service.close)
+        self.video.write_bytes(b'abcdefghij')
+        media = MediaFileUpload(str(self.video), mimetype='video/mp4', chunksize=4, resumable=True)
+        responses = [
+            (yt.httplib2.Response({'status': '200', 'location': 'https://upload.example.test/session'}), b''),
+            (yt.httplib2.Response({'status': '308', 'range': 'bytes=0-3'}), b''),
+            (yt.httplib2.Response({'status': '308', 'range': 'bytes=0-7'}), b''),
+            (yt.httplib2.Response({'status': '200', 'content-type': 'application/json'}),
+             b'{"id": "video_123", "status": {"privacyStatus": "private"}}'),
+        ]
+        chunks = []
+
+        def respond(conn, uri, method, body, headers):
+            if method == 'PUT':
+                chunks.append(body.read())
+            return responses.pop(0)
+
+        with patch.object(transport.http, '_conn_request', side_effect=respond) as request, \
+                patch.object(yt, 'MediaFileUpload', return_value=media), \
+                contextlib.redirect_stderr(io.StringIO()) as output:
+            result = yt.upload(service, self.args, self.payload())
+        self.assertEqual(result['id'], 'video_123')
+        self.assertIn('Upload: 40%', output.getvalue())
+        self.assertIn('Upload: 80%', output.getvalue())
+        self.assertEqual([call.args[2] for call in request.call_args_list], ['POST', 'PUT', 'PUT', 'PUT'])
+        self.assertEqual(request.call_args_list[1].args[1], '/session')
+        self.assertEqual(request.call_args_list[2].args[4]['content-range'], 'bytes 4-7/10')
+        self.assertEqual(request.call_args_list[3].args[4]['content-range'], 'bytes 8-9/10')
+        self.assertEqual(chunks, [b'abcd', b'efgh', b'ij'])
+        self.assertTrue(media.stream().closed)
+        self.assertIn(301, transport.http.redirect_codes)
+        self.assertIn(302, transport.http.redirect_codes)
+        self.assertNotIn(308, transport.http.redirect_codes)
+
+    def test_redirect_without_location_reports_status_without_response(self):
+        response = httplib2.Response({'status': '302', 'location-secret': 'secret-token'})
+        error = httplib2.RedirectMissingLocation('secret-token', response, b'secret-token')
+        with patch.object(yt, 'run', side_effect=error), contextlib.redirect_stderr(io.StringIO()) as output:
+            self.assertEqual(yt.main(['--auth-only']), 1)
+        self.assertIn('HTTP 302 redirect', output.getvalue())
+        self.assertIn('No automatic retry', output.getvalue())
+        self.assertNotIn('secret-token', output.getvalue())
 
     def test_missing_id_is_not_success(self):
         service = Mock()

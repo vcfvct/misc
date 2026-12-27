@@ -143,6 +143,14 @@ def reserve_upload(path, args, video):
     return record
 
 
+def upload_http(credentials):
+    http = httplib2.Http(timeout=60)
+    # YouTube uses 308 without a Location to acknowledge a resumable chunk.
+    # Leave it to the API client, which reads Range and continues the upload.
+    http.redirect_codes = http.redirect_codes - {308}
+    return AuthorizedHttp(credentials, http=http)
+
+
 def upload(service, args, video):
     media = MediaFileUpload(str(args.file), mimetype='video/mp4', chunksize=8 * 1024 * 1024, resumable=True)
     try:
@@ -204,7 +212,7 @@ def run(args):
                           .format(receipt))
     credentials = authenticate(args)
     service = build('youtube', 'v3', cache_discovery=False, static_discovery=True,
-                    http=AuthorizedHttp(credentials, http=httplib2.Http(timeout=60)))
+                    http=upload_http(credentials))
     try:
         record = reserve_upload(receipt, args, video)
         try:
@@ -232,6 +240,11 @@ def main(argv=None):
     except HttpError as error:
         print('Error: YouTube HTTP {}. Check API access, quota, channel permissions, and YouTube Studio '
               'before rerunning. No automatic retry was made.'.format(error.resp.status), file=sys.stderr)
+        return 1
+    except httplib2.RedirectMissingLocation as error:
+        print('Error: HTTP {} redirect did not provide a Location header during authorization/upload. '
+              'Check the endpoint, network/proxy, and YouTube Studio before retrying. '
+              'No automatic retry was made.'.format(error.response.status), file=sys.stderr)
         return 1
     except (GoogleAuthError, httplib2.HttpLib2Error, OSError, ValueError, KeyError, TypeError) as error:
         # Do not expose credential-bearing requests or responses in diagnostics.

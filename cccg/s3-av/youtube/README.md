@@ -119,7 +119,9 @@ Defaults:
   not whether the content is family-friendly.
 - Subscriber notifications disabled (`notifySubscribers=false`).
 - Resumable transfer in 8 MiB chunks, with progress on stderr and no automatic
-  failed-request retries. Sessions are not persisted for cross-process resume.
+  failed-request retries. YouTube's `308 Resume Incomplete` response is normal
+  chunk progress (it may omit a `Location` header), not a redirect error.
+  Sessions are not persisted for cross-process resume.
 
 Success prints JSON containing the video ID, watch URL, and returned privacy.
 It means the transfer succeeded, not necessarily that processing has completed.
